@@ -26,6 +26,15 @@ public abstract class Veicolo {
     }
 
     Stato stato;
+
+    public Double getConsumo() {
+        return consumo;
+    }
+
+    public Double getTariffa() {
+        return tariffa;
+    }
+
     Double consumo;
     Double tariffa;
 
@@ -40,5 +49,10 @@ public abstract class Veicolo {
     public abstract double calcolaCosto(int minuti);
 
     public abstract double consumoBatteriaPerMinuto();
+
+    @Override
+    public String toString() {
+        return "codice: " + codice + ", livelloBatteria: " + livelloBatteria + "stato: " + stato + ", consumo: " + consumo + ", tariffa: " + tariffa;
+    }
 }
 
