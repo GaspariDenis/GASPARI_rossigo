@@ -17,7 +17,7 @@ public class Database {
         try {
             connection = DriverManager.getConnection(url);
         }catch (Exception e) {
-            throw new ErroreDatabaseException(e.getMessage());
+            throw new ErroreDatabaseException(e.getMessage(),"database");
         }
     }
 
@@ -30,10 +30,10 @@ public class Database {
     public void addVeicolo(Veicolo v) throws ErroreDatabaseException {
         try{
             if(connection == null || !connection.isValid(5)){
-                throw new ErroreDatabaseException("Il database non è raggiungibile");
+                throw new ErroreDatabaseException("Il database non è raggiungibile","database");
             }
         } catch (Exception e) {
-            throw new ErroreDatabaseException(e.getMessage());
+            throw new ErroreDatabaseException(e.getMessage(),"database");
         }
 
         try{
@@ -58,17 +58,17 @@ public class Database {
             }
             statement.executeUpdate();
         }catch (Exception e){
-            throw new ErroreDatabaseException(e.getMessage());
+            throw new ErroreDatabaseException(e.getMessage(),"database");
         }
     }
 
     public ArrayList<Veicolo> getAllVeicoli() throws ErroreDatabaseException {
         try{
             if(connection == null || !connection.isValid(5)){
-                throw new ErroreDatabaseException("Il database non è raggiungibile");
+                throw new ErroreDatabaseException("Il database non è raggiungibile","database");
             }
         } catch (Exception e) {
-            throw new ErroreDatabaseException(e.getMessage());
+            throw new ErroreDatabaseException(e.getMessage(),"database");
         }
 
         String query = "select * from veicoli";
@@ -100,35 +100,35 @@ public class Database {
             }
             return out;
         }catch (Exception e){
-            throw new ErroreDatabaseException(e.getMessage());
+            throw new ErroreDatabaseException(e.getMessage(),"database");
         }
     }
 
     public void updateVeicolo(Veicolo v) throws ErroreDatabaseException {
         try{
             if(connection == null || !connection.isValid(5)){
-                throw new ErroreDatabaseException("Il database non è raggiungibile");
+                throw new ErroreDatabaseException("Il database non è raggiungibile","database");
             }
         } catch (Exception e) {
-            throw new ErroreDatabaseException(e.getMessage());
+            throw new ErroreDatabaseException(e.getMessage(),"database");
         }
 
         String query = "update veicoli set livelloBatteria = ?, stato = ? where codice = ?";
         try{
             PreparedStatement statement = connection.prepareStatement(query);
             statement.setInt(1, v.getLivelloBatteria());
-            statement.setInt(2, Integer.parseInt(v.getStato().toString()));
+            statement.setInt(2, v.getStato().ordinal());
             statement.setString(3, v.getCodice());
             statement.executeUpdate();
         }catch (Exception e){
-            throw new ErroreDatabaseException(e.getMessage());
+            throw new ErroreDatabaseException(e.getMessage(),"database");
         }
     }
 
     public void addUtente(Utente u) throws ErroreDatabaseException {
         try{
             if(connection == null || !connection.isValid(5)){
-                throw new ErroreDatabaseException("Il database non è raggiungibile");
+                throw new ErroreDatabaseException("Il database non è raggiungibile", "database");
             }
 
             String query = "insert into utenti(id, nome, email, codiceFiscale, credito) values(?, ?, ?, ?, ?)";
@@ -138,29 +138,56 @@ public class Database {
             statement.setString(3, u.getEmail());
             statement.setString(4, u.getCodiceFiscale());
             statement.setDouble(5, u.getCredito());
+
+            statement.executeUpdate();
         } catch (Exception e) {
-            throw new ErroreDatabaseException(e.getMessage());
+            throw new ErroreDatabaseException(e.getMessage(),"database");
         }
     }
 
     public ArrayList<Utente> getAllUtenti() throws ErroreDatabaseException {
         try{
             if(connection == null || !connection.isValid(5)){
-                throw new ErroreDatabaseException("Il database non è raggiungibile");
+                throw new ErroreDatabaseException("Il database non è raggiungibile","database");
             }
 
             String query = "select * from utenti";
             ArrayList<Utente> out = new ArrayList<>();
             PreparedStatement statement = connection.prepareStatement(query);
+            ResultSet set = statement.executeQuery();
 
+            while(set.next()){
+                out.add(new Utente(
+                        set.getString("id"),
+                        set.getString("nome"),
+                        set.getString("email"),
+                        set.getString("codiceFiscale"),
+                        set.getDouble("credito")
+                ));
+            }
 
             return out;
         } catch (Exception e) {
-            throw new ErroreDatabaseException(e.getMessage());
+            throw new ErroreDatabaseException(e.getMessage(),"database");
         }
     }
 
     public void updateUtente(Utente u) throws ErroreDatabaseException {
+        try{
+            if(connection == null || !connection.isValid(5)){
+                throw new ErroreDatabaseException("Il database non è raggiungibile","database");
+            }
 
+            String query = "update utenti set nome = ?, email = ?, credito = ? where id = ?";
+            PreparedStatement statement = connection.prepareStatement(query);
+
+            statement.setString(1, u.getNome());
+            statement.setString(2, u.getEmail());
+            statement.setDouble(3, u.getCredito());
+            statement.setString(4, u.getId());
+            statement.executeUpdate();
+        } catch (Exception e) {
+            throw new ErroreDatabaseException(e.getMessage(),"database");
+        }
     }
 }

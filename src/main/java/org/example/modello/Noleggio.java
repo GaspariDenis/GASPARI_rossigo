@@ -15,7 +15,7 @@ public class Noleggio {
         this.utente = utente;
         this.veicolo = veicolo;
         if(inizio.after(fine)){
-            throw new DataNonValidaException("La data d'inizio è dopo quella di fine.", inizio, fine);
+            throw new DataNonValidaException("La data d'inizio è dopo quella di fine.","noleggio", inizio, fine);
         }
         this.inizio = inizio;
         this.fine = fine;

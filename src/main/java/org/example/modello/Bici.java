@@ -26,4 +26,9 @@ public class Bici  extends Veicolo{
     Integer getNumeroMarce() {
         return marce;
     }
+
+    @Override
+    public String toString() {
+        return "[BICI] " + super.toString() + ", marce: " + marce;
+    }
 }

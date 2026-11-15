@@ -2,10 +2,7 @@ package org.example.app;
 
 import com.github.lalyos.jfiglet.FigletFont;
 import org.example.eccezioni.RossiGoException;
-import org.example.modello.Bici;
-import org.example.modello.Monopattino;
-import org.example.modello.Stato;
-import org.example.modello.Utente;
+import org.example.modello.*;
 import org.example.servizio.FlottaService;
 import picocli.CommandLine;
 
@@ -20,24 +17,28 @@ import static java.lang.IO.println;
         subcommands = {
                 Main.SbloccaCommand.class,
                 Main.TerminaCommand.class,
-                Main.SimulaCommand.class
+                Main.SimulaCommand.class,
+                Main.AddUtenteCommand.class,
+                Main.AddVeicoloCommand.class,
+                Main.DetailsCommand.class,
         })
+
 public class Main implements Callable<Integer> {
 
     private static final FlottaService servizio = FlottaService.getInstance();
 
-    static {
-        // Setup dei dati iniziali
-        try {
-            servizio.registraVeicolo(new Bici("BK-0042", 80, Stato.LIBERO, 0.20, 4, 2d));
-            servizio.registraVeicolo(new Monopattino("SC-0107", 90, Stato.LIBERO, 0.3, 65d));
-            servizio.registraVeicolo(new Monopattino("SC-0222", 9, Stato.LIBERO, 0.3, 65d)); // Batteria scarica
-
-            servizio.registraUtente(new Utente("U01", "Mario Rossi", "mario@email.com", "RSSMRA80A01L840J", 15.0));
-            servizio.registraUtente(new Utente("U03", "Anna Verdi", "anna@email.com", "VRDMRA80A41L840J", 0.50)); // Credito insufficiente
-        } catch (Exception ignored) {
-        }
-    }
+//    static {
+//        // Setup dei dati iniziali
+//        try {
+//            servizio.registraVeicolo(new Bici("BK-0042", 80, Stato.LIBERO, 0.20, 4, 2d));
+//            servizio.registraVeicolo(new Monopattino("SC-0107", 90, Stato.LIBERO, 0.3, 65d));
+//            servizio.registraVeicolo(new Monopattino("SC-0222", 9, Stato.LIBERO, 0.3, 65d)); // Batteria scarica
+//
+//            servizio.registraUtente(new Utente("U01", "Mario Rossi", "mario@email.com", "RSSMRA80A01L840J", 15.0));
+//            servizio.registraUtente(new Utente("U03", "Anna Verdi", "anna@email.com", "VRDMRA80A41L840J", 0.50)); // Credito insufficiente
+//        } catch (Exception ignored) {
+//        }
+//    }
 
     @Override
     public Integer call() {
@@ -53,6 +54,83 @@ public class Main implements Callable<Integer> {
     public static void main(String[] args) {
         int exitCode = new CommandLine(new Main()).execute(args);
         System.exit(exitCode);
+    }
+
+    // Aggiunge utente
+    @CommandLine.Command(name = "add-utente", description = "Aggiunge un nuovo utente al sistema")
+    public static class AddUtenteCommand implements Runnable {
+
+        @CommandLine.Parameters(index = "0", description = "Nome dell'utente")
+        private String id;
+
+        @CommandLine.Parameters(index = "1", description = "Nome dell'utente")
+        private String nome;
+
+        @CommandLine.Parameters(index = "2", description = "Codice Fiscale")
+        private String codiceFiscale;
+
+        @CommandLine.Parameters(index = "3", description = "Email")
+        private String email;
+
+        @CommandLine.Option(names = {"-c", "--credito"}, description = "Credito iniziale", defaultValue = "0.0")
+        private double credito;
+
+        @Override
+        public void run() {
+            try {
+                Utente utente = new Utente(id, nome, email, codiceFiscale, credito);
+                servizio.registraUtente(utente);
+                println("Utente inserito con successo.");
+            } catch (RossiGoException _) {
+                println("Errore durante l'inserimento dell'utente");
+            }
+        }
+    }
+
+    // Aggiunge Veicolo
+    @CommandLine.Command(name = "add-veicolo", description = "Aggiunge un nuovo veicolo alla flotta")
+    public static class AddVeicoloCommand implements Runnable {
+
+        @CommandLine.Parameters(index = "0", description = "ID o Codice del veicolo")
+        private String idVeicolo;
+
+        @CommandLine.Parameters(index = "1", description = "Tipo di veicolo (Bici, Monopattino)")
+        private String tipo;
+
+        @CommandLine.Parameters(index = "2", description = "Consumo veicolo")
+        private double consumo;
+
+        @CommandLine.Option(names = {"-b", "--batteria"}, description = "Livello batteria iniziale", defaultValue = "100")
+        private int batteria;
+
+        @CommandLine.Option(names = {"-m", "--marce"}, description = "Numero di marce della bici", defaultValue = "3")
+        private int marce;
+
+        @CommandLine.Option(names = {"-t", "--tariffa"}, description = "Tariffa della Bici", defaultValue = "2.0")
+        private double tariffa;
+
+        @CommandLine.Option(names = {"-v", "--velocita"}, description = "Velocità massima", defaultValue = "65.0")
+        private double velocita;
+
+        @Override
+        public void run() {
+            Veicolo v;
+            if(tipo.equals("Bici")){
+                v = new Bici(idVeicolo, batteria, Stato.LIBERO, consumo, marce, tariffa);
+            }else{
+                v = new Monopattino(idVeicolo, batteria, Stato.LIBERO, consumo, velocita);
+            }
+            servizio.registraVeicolo(v);
+            println("Veicolo inserico con successo.");
+        }
+    }
+
+    @CommandLine.Command(name = "details", description = "Motra tutti gli utenti e tutt i veicoli")
+    static class DetailsCommand implements Runnable {
+        @Override
+        public void run() {
+            println(servizio.allDetails());
+        }
     }
 
     // sblocca

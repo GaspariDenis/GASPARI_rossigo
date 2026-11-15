@@ -37,6 +37,7 @@ public class FlottaService {
         try {
             db.addVeicolo(veicolo);
         }catch (Exception _){
+
         }
         listaVeicoli.add(veicolo);
     }
@@ -51,7 +52,7 @@ public class FlottaService {
     public void sbloccaVeicolo(String codice, String idUtente) throws RossiGoException {
         Veicolo v = veicoloExist(codice);
         if(v == null){
-            throw new VeicoloNonTrovatoException("Veicolo: " + codice +" non trovato.", codice);
+            throw new VeicoloNonTrovatoException("Veicolo: " + codice +" non trovato.","flottaService" , codice);
         }
         Stato s = v.getStato();
 
@@ -60,21 +61,25 @@ public class FlottaService {
         }
 
         if(s == Stato.IN_CARICA){
-            throw new BatteriaScaricaException("Batteria in ricarica", v.getLivelloBatteria());
+            throw new BatteriaScaricaException("Batteria in ricarica","flottaService", v.getLivelloBatteria());
         }
 
         if(s == Stato.IN_USO) {
-            throw new VeicoloNonDisponibileException("Veicolo già utilizzato da un utente.", Stato.IN_USO);
+            throw new VeicoloNonDisponibileException("Veicolo già utilizzato da un utente.",
+                    "flottaService",
+                    Stato.IN_USO);
         }
 
 
         Utente u = userExist(idUtente);
         if(u == null){
-            throw new UtenteNonTrovatoException("Utente: " + idUtente + " non esiste.", idUtente);
+            throw new UtenteNonTrovatoException("Utente: " + idUtente + " non esiste.","flottaService", idUtente);
         }
 
         if(u.getCredito() < 1) {
-            throw new CreditoInsufficienteException("Il credito dell'utente :" + idUtente + " è insufficente.", u.getCredito());
+            throw new CreditoInsufficienteException("Il credito dell'utente :" + idUtente + " è insufficente.",
+                    "flottaService",
+                    u.getCredito());
         }
         v.setStato(Stato.IN_USO);
 
@@ -84,17 +89,23 @@ public class FlottaService {
     public void terminaNoleggio(String codice, String idUtente, int minutiUsati) throws RossiGoException {
         Veicolo v = veicoloExist(codice);
         if(v == null){
-            throw new VeicoloNonTrovatoException("Veicolo: " + codice +" non trovato.", codice);
+            throw new VeicoloNonTrovatoException("Veicolo: " + codice +" non trovato.",
+                    "flottaService",
+                    codice);
         }
 
         Utente u = userExist(idUtente);
         if(u == null){
-            throw new UtenteNonTrovatoException("Utente: " + idUtente + " non esiste.", idUtente);
+            throw new UtenteNonTrovatoException("Utente: " + idUtente + " non esiste.",
+                    "flottaService",
+                    idUtente);
         }
 
         double costo = v.calcolaCosto(minutiUsati) + 1;
         if(costo > u.getCredito()){
-            throw new CreditoInsufficienteException("Il credito dell utente: "+ idUtente +" è troppo basso", u.getCredito());
+            throw new CreditoInsufficienteException("Il credito dell utente: "+ idUtente +" è troppo basso",
+                    "flottaService",
+                    u.getCredito());
         }
         u.setCredito(u.getCredito() - costo);
 
@@ -114,7 +125,9 @@ public class FlottaService {
     public void mettiInRicarica(String codice) throws VeicoloNonTrovatoException {
         Veicolo v = veicoloExist(codice);
         if(v == null){
-            throw new VeicoloNonTrovatoException("Veicolo: " + codice +" non trovato.", codice);
+            throw new VeicoloNonTrovatoException("Veicolo: " + codice +" non trovato.",
+                    "flottaService",
+                    codice);
         }
 
         v.setStato(Stato.IN_CARICA);
@@ -158,6 +171,19 @@ public class FlottaService {
     private void updateUtente(Utente u) {
         try {
             db.updateUtente(u);
-        }catch (Exception _){}
+        }catch (Exception _){
+        }
+    }
+
+    public String allDetails() {
+        String out = "Utenti:\n";
+        for(Utente u : listaUtenti){
+            out += u.toString() + ",\n";
+        }
+        out += "\nVeicolo:\n";
+        for(Veicolo v : listaVeicoli){
+            out += v.toString() + ",\n";
+        }
+        return out;
     }
 }

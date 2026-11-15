@@ -22,4 +22,9 @@ public class Monopattino extends Veicolo {
     public double consumoBatteriaPerMinuto() {
         return consumo;
     }
+
+    @Override
+    public String toString() {
+        return "[MONOPATTINO] " + super.toString() + ", velocitaMassima: " + velocitaMassima;
+    }
 }

@@ -6,8 +6,8 @@ public class DataNonValidaException extends RossiGoException{
     Date inizio;
     Date fine;
 
-    public DataNonValidaException(String msg, Date inizio, Date fine) {
-        super(msg);
+    public DataNonValidaException(String msg, String pack, Date inizio, Date fine) {
+        super(msg, pack);
         this.inizio = inizio;
         this.fine = fine;
     }
