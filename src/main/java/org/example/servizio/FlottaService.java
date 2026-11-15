@@ -1,16 +1,21 @@
 package org.example.servizio;
 
 import org.example.eccezioni.*;
+import org.example.modello.Noleggio;
 import org.example.modello.Stato;
 import org.example.modello.Utente;
 import org.example.modello.Veicolo;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.Objects;
 
 public class FlottaService {
     ArrayList<Veicolo> listaVeicoli;
     ArrayList<Utente> listaUtenti;
+    ArrayList<Noleggio> listaNoleggi;
     private Database db;
 
     private static FlottaService instance;
@@ -21,9 +26,11 @@ public class FlottaService {
             db = Database.getInstance();
             listaVeicoli = db.getAllVeicoli();
             listaUtenti = db.getAllUtenti();
+            listaNoleggi = db.getAllNoleggi();
         }catch (Exception e){
             listaVeicoli = new ArrayList<>();
             listaUtenti = new ArrayList<>();
+            listaNoleggi = new ArrayList<>();
         }
     }
 
@@ -81,6 +88,15 @@ public class FlottaService {
                     "flottaService",
                     u.getCredito());
         }
+
+        Noleggio n = new Noleggio(
+                u.getId(),
+                v.getCodice(),
+                LocalDateTime.now()
+        );
+        db.addNoleggio(n);
+        listaNoleggi.add(n);
+
         v.setStato(Stato.IN_USO);
 
         updateVeicolo(v);
@@ -118,8 +134,18 @@ public class FlottaService {
         }else{
             v.setStato(Stato.LIBERO);
         }
+
+        Noleggio noleggio = noleggioExist(codice, idUtente);
+        if(noleggio == null){
+            throw new NoleggioNonTrovatoException(
+                    "Noleggio valido con veicolo: " + codice + " e utente: " + idUtente + " non trovato",
+                    "flottaService");
+        }
+        noleggio.inserisciDataFine(LocalDateTime.now());
+
         updateUtente(u);
         updateVeicolo(v);
+        updateNoleggi(noleggio);
     }
 
     public void mettiInRicarica(String codice) throws VeicoloNonTrovatoException {
@@ -162,6 +188,15 @@ public class FlottaService {
         return null;
     }
 
+    private Noleggio noleggioExist(String codice, String idUtente) {
+        for(Noleggio n : listaNoleggi){
+            if(n.utente.equals(idUtente) && n.veicolo.equals(codice) && n.fine == null){
+                return n;
+            }
+        }
+        return null;
+    }
+
     private void updateVeicolo(Veicolo v) {
         try{
             db.updateVeicolo(v);
@@ -175,6 +210,12 @@ public class FlottaService {
         }
     }
 
+    private void updateNoleggi(Noleggio n) {
+        try {
+            db.updateNoleggio(n);
+        }catch (Exception _) {}
+    }
+
     public String allDetails() {
         String out = "Utenti:\n";
         for(Utente u : listaUtenti){
@@ -183,6 +224,10 @@ public class FlottaService {
         out += "\nVeicolo:\n";
         for(Veicolo v : listaVeicoli){
             out += v.toString() + ",\n";
+        }
+        out += "\nStorico Noleggi:\n";
+        for(Noleggio n : listaNoleggi){
+            out += n.toString() + ",\n";
         }
         return out;
     }

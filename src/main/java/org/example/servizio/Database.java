@@ -2,9 +2,12 @@ package org.example.servizio;
 
 import org.example.eccezioni.ErroreDatabaseException;
 import org.example.modello.*;
+import org.stringtemplate.v4.DateRenderer;
 
 import java.sql.*;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.Objects;
 
 public class Database {
@@ -125,6 +128,8 @@ public class Database {
         }
     }
 
+    //== Utenti ========================================================================================================
+
     public void addUtente(Utente u) throws ErroreDatabaseException {
         try{
             if(connection == null || !connection.isValid(5)){
@@ -185,6 +190,86 @@ public class Database {
             statement.setString(2, u.getEmail());
             statement.setDouble(3, u.getCredito());
             statement.setString(4, u.getId());
+            statement.executeUpdate();
+        } catch (Exception e) {
+            throw new ErroreDatabaseException(e.getMessage(),"database");
+        }
+    }
+
+    //== Noleggi =======================================================================================================
+
+    public void addNoleggio(Noleggio n) throws ErroreDatabaseException {
+        try{
+            if(connection == null || !connection.isValid(5)){
+                throw new ErroreDatabaseException("Il database non è raggiungibile", "database");
+            }
+
+            String query;
+            if(n.getFine() == null){
+                query = "insert into noleggi(codVeicolo, codUtente, dataInizio) values( ?, ?, ?)";
+            }else
+            {
+                query = "insert into noleggi(codVeicolo, codUtente, dataInizio, dataFine) values( ?, ?, ?, ?)";
+            }
+            PreparedStatement statement = connection.prepareStatement(query);
+            statement.setString(1, n.veicolo);
+            statement.setString(2, n.utente);
+            statement.setString(3, n.getInizio().toString());
+            if(n.getFine() != null)
+                statement.setString(4, n.getFine().toString());
+
+            statement.executeUpdate();
+        } catch (Exception e) {
+            throw new ErroreDatabaseException(e.getMessage(),"database");
+        }
+    }
+
+    public  ArrayList<Noleggio> getAllNoleggi() throws ErroreDatabaseException {
+        try{
+            if(connection == null || !connection.isValid(5)){
+                throw new ErroreDatabaseException("Il database non è raggiungibile","database");
+            }
+
+            String query = "select * from noleggi";
+            ArrayList<Noleggio> out = new ArrayList<>();
+            PreparedStatement statement = connection.prepareStatement(query);
+            ResultSet set = statement.executeQuery();
+
+            while(set.next()){
+                Noleggio n = new Noleggio(
+                        set.getString("codUtente"),
+                        set.getString("codVeicolo"),
+                        LocalDateTime.parse(set.getString("dataInizio"))
+                );
+
+                String fine = set.getString("dataFine");
+
+                if(fine != null){
+                    n.inserisciDataFine(LocalDateTime.parse(fine));
+                }
+
+                out.add(n);
+            }
+
+            return out;
+        } catch (Exception e) {
+            throw new ErroreDatabaseException(e.getMessage(),"database");
+        }
+    }
+
+    public void updateNoleggio(Noleggio n) throws ErroreDatabaseException {
+        try{
+            if(connection == null || !connection.isValid(5)){
+                throw new ErroreDatabaseException("Il database non è raggiungibile","database");
+            }
+
+            String query = "update noleggi set dataFine = ? where codUtente = ? and codVeicolo = ? and dataInizio = ?";
+            PreparedStatement statement = connection.prepareStatement(query);
+
+            statement.setString(1, n.getFine().toString());
+            statement.setString(2, n.getUtente());
+            statement.setString(3, n.getVeicolo());
+            statement.setString(4, n.getInizio().toString());
             statement.executeUpdate();
         } catch (Exception e) {
             throw new ErroreDatabaseException(e.getMessage(),"database");
